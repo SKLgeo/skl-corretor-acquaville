@@ -1118,7 +1118,18 @@
         }
     };
     const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    // iPad novo se apresenta como Mac ("MacIntel"); a tela de toque é o que o diferencia de um Mac de verdade.
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    // Link aberto dentro do WhatsApp/Instagram/Facebook: esses navegadores embutidos não deixam instalar.
+    const isInAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|Snapchat/i.test(navigator.userAgent);
+    function instrucoesInstalar() {
+        if (isIOS) {
+            return "No <strong>Safari</strong>, toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima) e depois em <strong>Adicionar à Tela de Início</strong>." +
+                (isInAppBrowser ? "<br><br>Você abriu o link dentro de outro aplicativo (WhatsApp, Instagram…). Toque em <strong>Abrir no Safari</strong> (ou copie o link e cole no Safari) e repita o passo acima." : "<br><br>Se estiver usando outro navegador, abra este mesmo link no Safari.");
+        }
+        return "Abra o menu do navegador (⋮) e escolha <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>." +
+            (isInAppBrowser ? "<br><br>Você abriu o link dentro de outro aplicativo (WhatsApp, Instagram…). Abra no <strong>Chrome</strong> para conseguir instalar." : "");
+    }
     const installButtons = [ elements.install, elements.installAuth ].filter(Boolean);
     function mostrarBotoesInstalar() {
         elements.install.hidden = false;
@@ -1137,7 +1148,7 @@
             deferredInstallPrompt = null;
             return;
         }
-        elements.installInstructions.innerHTML = isIOS ? "No Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>." : "Abra o menu do navegador e escolha <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.";
+        elements.installInstructions.innerHTML = instrucoesInstalar();
         elements.installDialog.showModal();
     }));
     window.addEventListener("appinstalled", () => {
