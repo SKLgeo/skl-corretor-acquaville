@@ -140,7 +140,24 @@
             rendaMinima: primeira / (comprometimento / 100), comprometimento, tabela
         };
     }
-    function entradaParcelasMax(cond) { return Math.max(1, Math.min(12, Math.round(Number(cond && cond.entrada_parcelas_max) || 1))); }
+    // Acquaville (26/10/2026): vezes da entrada que o CORRETOR vê (condição.entrada_parcelas_opcoes, ex.: [2,3,4,5,8,10],
+    // configurado em Configurações → Simulação); sem lista = 1..entrada_parcelas_max, como antes.
+    function entradaOpcoesCorretor(cond) {
+        const lista = Array.isArray(cond && cond.entrada_parcelas_opcoes) ? cond.entrada_parcelas_opcoes.map(Number).filter((n) => n >= 2 && n <= 12) : [];
+        if (lista.length) return [1, ...[...new Set(lista)].sort((a, b) => a - b)];
+        const max = Math.max(1, Math.min(12, Math.round(Number(cond && cond.entrada_parcelas_max) || 1)));
+        return Array.from({ length: max }, (_, k) => k + 1);
+    }
+    // regras do balão no app do corretor (condição.balao_corretor = {liberado, qtd_max, intervalos}); sem regra = livre.
+    // A Central nunca é limitada por elas.
+    function regraBalao(cond) {
+        const r = st.papel !== "central" && cond && cond.balao_corretor && typeof cond.balao_corretor === "object" ? cond.balao_corretor : null;
+        if (!r) return { liberado: true, qtdMax: null, intervalos: null };
+        const ints = Array.isArray(r.intervalos) ? r.intervalos.map(Number).filter((n) => n >= 1) : [];
+        return { liberado: r.liberado !== false, qtdMax: Number(r.qtd_max) > 0 ? Math.round(Number(r.qtd_max)) : null, intervalos: ints.length ? ints : null };
+    }
+    function permiteBalao(cond) { return !!(cond && cond.permite_balao && regraBalao(cond).liberado); }
+    function entradaParcelasMax(cond) { const o = entradaOpcoesCorretor(cond); return o[o.length - 1]; }
     // indexador: o da faixa do prazo, se a faixa define; senão o da condição, que só vale a partir de
     // indexador_desde_parcela quando a condição define isso
     function indexadorAplicavel(cond, prazo) {
@@ -409,11 +426,27 @@
         $q("#sklSimBalaoToggle", d).addEventListener("change", (e) => { $q("#sklSimBalaoCampos", d).hidden = !e.target.checked; atualizarBalaoTotal(); pintar(); });
         $q("#sklSimBalaoQtd", d).addEventListener("input", () => { atualizarBalaoTotal(); pintar(); });
         $q("#sklSimBalaoIntervalo", d).addEventListener("input", () => { marcarChipIntervalo(); atualizarBalaoTotal(); pintar(); });
-        $q("#sklSimBalaoIntervaloChips", d).querySelectorAll("[data-intervalo]").forEach((b) => b.addEventListener("click", () => { $q("#sklSimBalaoIntervalo", d).value = b.dataset.intervalo; marcarChipIntervalo(); atualizarBalaoTotal(); pintar(); }));
+        $q("#sklSimBalaoIntervaloChips", d).addEventListener("click", (ev) => { const b = ev.target.closest && ev.target.closest("[data-intervalo]"); if (!b) return; $q("#sklSimBalaoIntervalo", d).value = b.dataset.intervalo; marcarChipIntervalo(); atualizarBalaoTotal(); pintar(); });
         $q("#sklSimBalaoValor", d).addEventListener("input", (e) => { atualizarBalaoTotal(); pintar(); });
         $q("#sklSimBalaoValor", d).addEventListener("blur", (e) => { const v = parseValor(e.target.value); e.target.value = v > 0 ? fmtNum(v) : ""; });
         st.dlg = d;
         return d;
+    }
+    const NOMES_INTERVALO = { 4: "A cada 4 meses", 6: "Semestral", 12: "Anual" };
+    // botões de intervalo do balão: os definidos para o corretor (se houver) ou 4/6/12 meses
+    function montarChipsIntervalo(cond) {
+        const d = st.dlg, regra = regraBalao(cond);
+        const lista = regra.intervalos || [4, 6, 12];
+        $q("#sklSimBalaoIntervaloChips", d).innerHTML = lista.map((n) => `<button type="button" class="skl-sim-chip" data-intervalo="${n}">${NOMES_INTERVALO[n] || `A cada ${n} meses`}</button>`).join("");
+        const inp = $q("#sklSimBalaoIntervalo", d);
+        inp.readOnly = !!regra.intervalos;
+        if (regra.intervalos && !regra.intervalos.includes(Math.round(Number(inp.value) || 0))) inp.value = String(regra.intervalos.includes(12) ? 12 : regra.intervalos[0]);
+        if (st.papel !== "central") {
+            const qtd = $q("#sklSimBalaoQtd", d);
+            qtd.max = String(regra.qtdMax || 12);
+            if (regra.qtdMax && Number(qtd.value) > regra.qtdMax) qtd.value = String(regra.qtdMax);
+        }
+        marcarChipIntervalo();
     }
     function marcarChipIntervalo() {
         const d = st.dlg, v = String(Math.round(Number($q("#sklSimBalaoIntervalo", d).value) || 0));
@@ -421,11 +454,14 @@
     }
     function balaoParams() {
         const d = st.dlg, cond = condAtual();
-        if (!cond || !cond.permite_balao) return [];
+        if (!permiteBalao(cond)) return [];
         const toggle = $q("#sklSimBalaoToggle", d);
         if (!toggle || !toggle.checked) return [];
-        const qtd = Math.max(1, Math.round(Number($q("#sklSimBalaoQtd", d).value) || 0));
-        const intervalo = Math.max(1, Math.round(Number($q("#sklSimBalaoIntervalo", d).value) || 0));
+        const regra = regraBalao(cond);
+        let qtd = Math.max(1, Math.round(Number($q("#sklSimBalaoQtd", d).value) || 0));
+        if (regra.qtdMax && qtd > regra.qtdMax) { qtd = regra.qtdMax; $q("#sklSimBalaoQtd", d).value = String(qtd); }
+        let intervalo = Math.max(1, Math.round(Number($q("#sklSimBalaoIntervalo", d).value) || 0));
+        if (regra.intervalos && !regra.intervalos.includes(intervalo)) intervalo = regra.intervalos[0];
         const valor = parseValor($q("#sklSimBalaoValor", d).value);
         const lista = [];
         for (let k = 1; k <= qtd; k++) lista.push({ mes: intervalo * k, valor });
@@ -433,12 +469,13 @@
     }
     function atualizarBalaoTotal() {
         const d = st.dlg, cond = condAtual();
-        if (!cond || !cond.permite_balao) return;
+        if (!permiteBalao(cond)) return;
+        const regraQtd = regraBalao(cond).qtdMax ? ` Até ${regraBalao(cond).qtdMax} balão(ões).` : "";
         const lista = balaoParams();
         const total = lista.reduce((s, b) => s + b.valor, 0);
         $q("#sklSimBalaoTotal", d).value = lista.length ? brl(total) : "";
         const maiorMes = lista.length ? Math.max(...lista.map((b) => b.mes)) : 0;
-        $q("#sklSimBalaoHint", d).textContent = lista.length ? `Balões até o mês ${maiorMes} de ${lista.length} parcela(s) (máximo desta condição: ${cond.balao_max_meses} meses).` : `Até ${cond.balao_max_meses} meses de balão nesta condição.`;
+        $q("#sklSimBalaoHint", d).textContent = (lista.length ? `Balões até o mês ${maiorMes} de ${lista.length} parcela(s) (máximo desta condição: ${cond.balao_max_meses} meses).` : `Até ${cond.balao_max_meses} meses de balão nesta condição.`) + regraQtd;
     }
 
     // ------------------------------------------------------------------ lógica do diálogo
@@ -473,8 +510,10 @@
     function pintarBalaoSecao(cond, manter) {
         const d = st.dlg;
         const sec = $q("#sklSimBalaoSec", d);
-        sec.hidden = !cond.permite_balao;
-        if (!cond.permite_balao) { $q("#sklSimBalaoToggle", d).checked = false; $q("#sklSimBalaoCampos", d).hidden = true; return; }
+        const permite = permiteBalao(cond);
+        sec.hidden = !permite;
+        if (!permite) { $q("#sklSimBalaoToggle", d).checked = false; $q("#sklSimBalaoCampos", d).hidden = true; return; }
+        montarChipsIntervalo(cond);
         if (manter) return;
         const pre = st.ctx && st.ctx._balaoPreenchido;
         if (pre && pre.length) {
@@ -482,11 +521,11 @@
             const intervalo = pre.length > 1 ? pre[1].mes - pre[0].mes : pre[0].mes;
             $q("#sklSimBalaoQtd", d).value = pre.length; $q("#sklSimBalaoIntervalo", d).value = intervalo;
             $q("#sklSimBalaoValor", d).value = pre[0].valor > 0 ? fmtNum(pre[0].valor) : "";
-            marcarChipIntervalo();
+            montarChipsIntervalo(cond);
         } else {
             $q("#sklSimBalaoToggle", d).checked = false; $q("#sklSimBalaoCampos", d).hidden = true;
             $q("#sklSimBalaoQtd", d).value = "1"; $q("#sklSimBalaoIntervalo", d).value = "12"; $q("#sklSimBalaoValor", d).value = "";
-            marcarChipIntervalo();
+            montarChipsIntervalo(cond);
         }
         atualizarBalaoTotal();
     }
@@ -530,10 +569,12 @@
         const max = cond ? entradaParcelasMax(cond) : 1;
         sec.hidden = max <= 1;
         if (max <= 1) { c.entradaParcelas = 1; return; }
-        const n = Math.min(max, Math.max(1, Number(c.entradaParcelas) || 1));
+        const opcoes = entradaOpcoesCorretor(cond);
+        let n = Math.min(max, Math.max(1, Number(c.entradaParcelas) || 1));
+        if (!opcoes.includes(n)) n = opcoes.filter((k) => k <= n).pop() || 1;
         c.entradaParcelas = n;
         const chips = $q("#sklSimEntradaParcChips", d);
-        chips.innerHTML = Array.from({ length: max }, (_, k) => k + 1).map((k) => `<button type="button" class="skl-sim-chip${k === n ? " on" : ""}" data-eparc="${k}">${k === 1 ? "À vista" : `${k}x`}</button>`).join("");
+        chips.innerHTML = opcoes.map((k) => `<button type="button" class="skl-sim-chip${k === n ? " on" : ""}" data-eparc="${k}">${k === 1 ? "À vista" : `${k}x`}</button>`).join("");
         chips.querySelectorAll("[data-eparc]").forEach((b) => b.addEventListener("click", () => { c.entradaParcelas = Number(b.dataset.eparc); pintarEntradaParcelas(); pintar(); }));
         $q("#sklSimEntradaParcHint", d).textContent = n > 1 && c.entradaValor > 0 ? `${n}x de ${brl(c.entradaValor / n)} sem juros (até ${max}x).` : `Pode ser dividida em até ${max}x sem juros.`;
     }

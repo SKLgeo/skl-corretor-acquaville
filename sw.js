@@ -1,4 +1,4 @@
-const CACHE_NAME = "skl-acquaville-corretor-v17";
+const CACHE_NAME = "skl-acquaville-corretor-v18";
 const CORE_ASSETS = [
   "./",
   "./index.html",
