@@ -756,3 +756,8 @@ summary { color: var(--navy); cursor: pointer; font-weight: 850; }
 html.mapa-aberto,html.mapa-aberto body{overflow:hidden;overscroll-behavior:none}
 .mapa3d-heading h2{color:#fff}
 .mapa3d-container .leaflet-bottom.leaflet-right{bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
+
+/* Mapa interativo: botão "Enviar ao cliente" no cabeçalho (só aparece com a função ligada) */
+.mapa3d-topbar .mapa3d-heading{flex:1;min-width:0}
+.mapa3d-enviar-cliente{pointer-events:auto;flex:none;margin-right:10px;height:38px;padding:0 14px;border-radius:19px;border:0;background:#C9A063;color:#163D26;font-weight:800;font-size:13px;box-shadow:0 8px 20px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap}
+@media (max-width:390px){.mapa3d-enviar-cliente{padding:0 10px;font-size:12px}}

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#163D26" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; base-uri 'self'; form-action 'none'" />
+    <title>Mapa interativo</title>
+    <link rel="icon" type="image/png" href="assets/icons/icon-192.png" />
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="mapa-cliente-pagina.css" />
+  </head>
+  <body>
+    <!-- carregando / avisos (link vencido, sem código, sem internet) -->
+    <section id="mcTela" class="mc-tela">
+      <div class="mc-tela-cartao">
+        <img class="mc-logo" src="assets/logo-full.png" alt="" />
+        <div id="mcTelaCarregando" class="mc-carregando"><span class="mc-spinner"></span>Abrindo o mapa…</div>
+        <div id="mcTelaAviso" hidden>
+          <h1 id="mcTelaTitulo">Link vencido</h1>
+          <p id="mcTelaTexto"></p>
+          <a id="mcTelaWhats" class="mc-botao mc-botao-whats" href="#" target="_blank" rel="noopener" hidden>Pedir um novo link pelo WhatsApp</a>
+        </div>
+        <form id="mcCodigoForm" class="mc-codigo-form" hidden>
+          <h1>Mapa interativo</h1>
+          <p>Digite o código que você recebeu do corretor.</p>
+          <input id="mcCodigoInput" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: K7P2QH" />
+          <button class="mc-botao" type="submit">Abrir o mapa</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- mapa -->
+    <section id="mcApp" class="mc-app" hidden>
+      <header class="mc-topo">
+        <img class="mc-topo-logo" src="assets/logo-full.png" alt="" />
+        <div class="mc-topo-texto">
+          <span class="mc-eyebrow">MAPA INTERATIVO</span>
+          <strong id="mcEmpreendimento">—</strong>
+        </div>
+        <a id="mcFalarCorretor" class="mc-topo-whats" href="#" target="_blank" rel="noopener" hidden>
+          <span aria-hidden="true">💬</span><span class="mc-topo-whats-texto">Falar com o corretor</span>
+        </a>
+      </header>
+      <div id="mcBoasVindas" class="mc-faixa"></div>
+      <div id="mcMapa" class="mc-mapa"></div>
+      <div class="mc-legenda">
+        <span><i style="background:#34d399"></i>Disponível</span>
+        <span><i style="background:#ff2222"></i>Indisponível</span>
+        <span><b>📷</b>Fotos</span>
+      </div>
+      <div id="mcDica" class="mc-dica">Toque numa bolinha para ver o lote ou as fotos</div>
+    </section>
+
+    <!-- ficha do lote -->
+    <dialog id="mcLoteDialog" class="mc-folha">
+      <button class="mc-fechar" type="button" data-fechar aria-label="Fechar">×</button>
+      <span class="mc-eyebrow">LOTE</span>
+      <h2 id="mcLoteTitulo">Quadra — · Lote —</h2>
+      <span id="mcLoteSituacao" class="mc-selo">—</span>
+      <dl class="mc-dados">
+        <div><dt>Área</dt><dd id="mcLoteArea">—</dd></div>
+        <div id="mcLoteFrenteLinha"><dt>Frente</dt><dd id="mcLoteFrente">—</dd></div>
+        <div id="mcLoteValorLinha"><dt>Valor</dt><dd id="mcLoteValor">—</dd></div>
+      </dl>
+      <p id="mcLoteIndisp" class="mc-nota" hidden>Este lote não está disponível. Veja os lotes em verde no mapa.</p>
+      <div class="mc-acoes">
+        <button id="mcInteresseBotao" class="mc-botao" type="button">Tenho interesse neste lote</button>
+        <a id="mcLoteWhats" class="mc-botao mc-botao-claro" href="#" target="_blank" rel="noopener" hidden>Falar com o corretor</a>
+      </div>
+    </dialog>
+
+    <!-- fotos de um ponto de interesse -->
+    <dialog id="mcFotoDialog" class="mc-fotos">
+      <button class="mc-fechar mc-fechar-claro" type="button" data-fechar aria-label="Fechar">×</button>
+      <h2 id="mcFotoTitulo">Fotos</h2>
+      <div class="mc-foto-area">
+        <img id="mcFotoImagem" alt="" />
+        <button id="mcFotoAnterior" class="mc-foto-nav mc-foto-ant" type="button" aria-label="Foto anterior">‹</button>
+        <button id="mcFotoProxima" class="mc-foto-nav mc-foto-prox" type="button" aria-label="Próxima foto">›</button>
+      </div>
+      <div id="mcFotoContador" class="mc-foto-contador"></div>
+    </dialog>
+
+    <!-- pré-cadastro -->
+    <dialog id="mcInteresseDialog" class="mc-folha mc-folha-alta">
+      <button class="mc-fechar" type="button" data-fechar aria-label="Fechar">×</button>
+      <form id="mcInteresseForm" novalidate>
+        <span class="mc-eyebrow">PRÉ-CADASTRO</span>
+        <h2>Tenho interesse</h2>
+        <p id="mcInteresseLote" class="mc-nota"></p>
+        <label><span>Seu nome *</span><input id="mcIntNome" maxlength="120" autocomplete="name" required /></label>
+        <label><span>Celular / WhatsApp *</span><input id="mcIntTelefone" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="(66) 99999-9999" required /></label>
+        <label><span>E-mail</span><input id="mcIntEmail" type="email" maxlength="160" autocomplete="email" /></label>
+        <label><span>Cidade onde mora</span><input id="mcIntCidade" maxlength="120" autocomplete="address-level2" /></label>
+        <label><span>Como pensa em pagar?</span>
+          <select id="mcIntPagamento">
+            <option value="">Ainda não sei</option>
+            <option>À vista</option>
+            <option>Parcelado direto com o empreendimento</option>
+            <option>Financiamento bancário</option>
+          </select>
+        </label>
+        <label><span>Mensagem</span><textarea id="mcIntMensagem" rows="3" maxlength="1000" placeholder="Melhor horário para contato, dúvidas…"></textarea></label>
+        <p class="mc-lgpd">Seus dados vão só para a equipe de vendas do empreendimento, para falar com você sobre este lote.</p>
+        <div id="mcIntErro" class="mc-erro" hidden></div>
+        <button id="mcIntEnviar" class="mc-botao" type="submit">Enviar</button>
+      </form>
+      <div id="mcInteresseOk" class="mc-ok" hidden>
+        <div class="mc-ok-icone">✓</div>
+        <h2>Recebemos seu contato!</h2>
+        <p id="mcInteresseOkTexto"></p>
+        <a id="mcInteresseOkWhats" class="mc-botao mc-botao-whats" href="#" target="_blank" rel="noopener" hidden>Chamar no WhatsApp agora</a>
+        <button class="mc-botao mc-botao-claro" type="button" data-fechar>Voltar ao mapa</button>
+      </div>
+    </dialog>
+
+    <script src="vendor/leaflet/leaflet.js"></script>
+    <script src="vendor/leaflet/mapa-imagem.js"></script>
+    <script src="mapa-cliente-pagina.js"></script>
+  </body>
+</html>

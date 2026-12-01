@@ -9,7 +9,7 @@
     // mesmo que a conta logada também tenha vínculo em outros empreendimentos
     // (Base, Aurora, etc.) por algum outro motivo.
     const SLUGS_PERMITIDOS = [ "acquaville" ];
-    const APP_VERSION = "0.3.10";
+    const APP_VERSION = "0.3.11";
     if ($("brokerAppVersion")) $("brokerAppVersion").textContent = APP_VERSION;
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: {
@@ -103,7 +103,7 @@
                 password: $("brokerRecoverNewPassword").value
             });
             if (error) throw error;
-            await sb.auth.signOut();
+            await sb.auth.signOut({ scope: "local" });
             modoRecuperacaoSenha = false;
             history.replaceState(null, "", window.location.pathname);
             recoverNewPasswordForm.reset();
@@ -129,6 +129,7 @@
         sb.from("mapas_3d").select("id").eq("empreendimento_id", empreendimentoId).eq("ativo", true).maybeSingle().then(({data: mapa3d}) => {
             if (mapa3d) window.SKLApp.showMapa3DButton?.();
         });
+        window.SKLMapaCliente?.iniciar({ sb, empreendimentoId, central: false, toast: m => window.SKLApp.showToast(m) }).catch(() => {});
         Promise.all([
             sb.from("planos_pagamento").select("id", { count: "exact", head: true }).eq("empreendimento_id", empreendimentoId).eq("ativo", true),
             sb.from("dados_bancarios_cobranca").select("id", { count: "exact", head: true }).eq("empreendimento_id", empreendimentoId).eq("ativo", true)
@@ -263,7 +264,7 @@
         try {
             await resolverEmpreendimentoEEntrar();
         } catch (error) {
-            await sb.auth.signOut();
+            await sb.auth.signOut({ scope: "local" });
             showLogin(error.message || "Entre novamente.");
         }
     }
@@ -333,7 +334,7 @@
             $("brokerPasswordInput").value = "";
             await resolverEmpreendimentoEEntrar();
         } catch (error) {
-            await sb.auth.signOut();
+            await sb.auth.signOut({ scope: "local" });
             setMessage($("brokerLoginMessage"), traduzErro(error.message));
         }
     });
@@ -808,10 +809,11 @@
         if (accountDialog.open) accountDialog.close();
         if (vtAccountDialog.open) vtAccountDialog.close();
         closeRealtime();
+        window.SKLMapaCliente?.sair();
         window.SKLVertical?.leave();
         empreendimentoId = null;
         currentEmpreendimento = null;
-        await sb.auth.signOut();
+        await sb.auth.signOut({ scope: "local" });
         showLogin("Você saiu deste aparelho.");
     }
     $("brokerLogoutButton").addEventListener("click", logout);

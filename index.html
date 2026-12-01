@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="avatar.css" />
+    <link rel="stylesheet" href="mapa-cliente.css" />
   </head>
   <body>
     <section id="authView" class="auth-view">
@@ -388,6 +389,8 @@
           <div><span>Situação da conexão</span><strong id="brokerConnectionText">Aguardando conexão</strong></div>
           <div><span>Última atualização</span><strong id="brokerLastSync">—</strong></div>
           <div><span>Versão do app</span><strong id="brokerAppVersion">—</strong></div>
+          <button class="secondary-button full-width" type="button" data-mc-acao="enviar" data-mc-mostrar hidden>📤 Enviar mapa interativo ao cliente</button>
+          <button class="secondary-button full-width" type="button" data-mc-acao="lista" data-mc-mostrar hidden>⭐ Mapa enviado aos clientes <b class="mce-contador" data-mc-selo hidden>0</b></button>
           <button id="myRequestsButton" class="secondary-button full-width" type="button">Minhas solicitações</button>
           <button id="myCommissionsButton" class="secondary-button full-width" type="button">Minhas vendas e comissões</button>
           <button id="brokerSwitchButton" class="secondary-button full-width" type="button">Trocar empreendimento</button>
@@ -466,6 +469,7 @@
     <div id="mapa3dOverlay" class="mapa3d-overlay" hidden>
       <div class="mapa3d-topbar">
         <div class="mapa3d-heading"><span class="eyebrow">MAPA INTERATIVO</span><h2>Toque em um lote para ver detalhes</h2></div>
+        <button class="mapa3d-enviar-cliente" type="button" data-mc-acao="enviar" data-mc-mostrar hidden>📤 Enviar ao cliente</button>
         <button id="mapa3dCloseButton" class="close-button" type="button" aria-label="Fechar mapa">×</button>
       </div>
       <div id="mapa3dContainer" class="mapa3d-container"></div>
@@ -513,6 +517,7 @@
     <script src="vendor/firebase/firebase-messaging-compat.js"></script>
     <script src="push-web.js"></script>
     <script src="avatar.js"></script>
+    <script src="mapa-cliente.js"></script>
     <script src="online.js"></script>
   </body>
 </html>
