@@ -99,11 +99,9 @@
   }
 
   // ---------- abrir ----------
+  // sem senha nem código para digitar (14/12/2026): o cliente só abre o link que recebeu
   function pedirCodigo() {
-    $("mcTelaCarregando").hidden = true;
-    $("mcTelaAviso").hidden = true;
-    $("mcCodigoForm").hidden = false;
-    $("mcCodigoInput").focus();
+    mostrarTela("Link incompleto", "Abra o link completo que o corretor enviou pelo WhatsApp.");
   }
   $("mcCodigoForm").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -171,6 +169,13 @@
 
   function atualizarFaixa() {
     if (!dados) return;
+    var faixa0 = $("mcBoasVindas");
+    if (!dados.expira_em) {   // link sem prazo
+      var nome0 = primeiroNome(dados.cliente_nome);
+      faixa0.classList.remove("mc-faixa-alerta");
+      faixa0.textContent = (nome0 ? "Olá, " + nome0 + "! " : "") + "Os lotes em verde estão disponíveis. Toque num lote para ver os detalhes.";
+      return;
+    }
     var falta = new Date(dados.expira_em).getTime() - Date.now();
     if (falta <= 0) { atualizar(); return; }
     var faixa = $("mcBoasVindas");
