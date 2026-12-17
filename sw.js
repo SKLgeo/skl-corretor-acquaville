@@ -1,9 +1,11 @@
-const CACHE_NAME = "skl-acquaville-corretor-v20";
+const CACHE_NAME = "skl-acquaville-corretor-v21";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./satelite-config.js",
+  "./satelite.js",
   "./online.js",
   "./avatar.js",
   "./avatar.css",

@@ -263,7 +263,11 @@
         maxZoom: 21,
         preferCanvas: true
     });
-    const satelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    // Esri por baixo + Google (se houver chave em satelite-config.js) só na área dos lotes.
+    const satelliteLayer = window.SKLSatelite ? window.SKLSatelite.criarCamada(L, map, {
+        limites: () => lotLayer.getBounds(),
+        atribuicaoEsri: "Imagem © Esri e colaboradores"
+    }) : L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
         minZoom: 0,
         maxZoom: 21,
         maxNativeZoom: 19,
